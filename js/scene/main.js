@@ -129,7 +129,8 @@ export async function start() {
     bookCentre.set(lerp(1.2, 0, e), 0.2, 0);
     lens.uniforms.focus.value = camera.position.distanceTo(bookCentre);
     lens.uniforms.range.value = 1.5;
-    lens.uniforms.aperture.value = 0.075 * (1 - smoothstep(progress, 0.82, 1));
+    // The library starts in focus and softens as the camera moves in. The page itself is always sharp.
+    lens.uniforms.aperture.value = 0.075 * smoothstep(progress, 0, 0.5) * (1 - smoothstep(progress, 0.82, 1));
   }
 
   // ---- Lining the real page up with the paper -------------------------------

@@ -136,7 +136,7 @@
     fading = { points, life: 1, hit: Boolean(symbol) };
     if (!symbol) return say('Fizzled!', points);
     stage?.pulse();
-    Gesture.resample(points, 40).points.forEach(p => addSparks(p.x, p.y, 4, 130));
+    Gesture.resample(points, 40).points.forEach(p => addSparks(p.x, p.y, 2, 130));
     setDrawMode(false);
 
     const later = action => setTimeout(action, calm.matches ? 0 : 220);

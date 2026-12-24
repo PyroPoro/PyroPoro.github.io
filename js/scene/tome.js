@@ -99,20 +99,21 @@ const coverTexture = () => paint(1024, 1264, (ctx, w, h) => {
     ctx.strokeStyle = INK; ctx.lineWidth = width + 10; path(); ctx.stroke();
     ctx.strokeStyle = gold; ctx.lineWidth = width; path(); ctx.stroke();
   };
-  const cx = w / 2, cy = h * 0.56, ring = r => () => { ctx.beginPath(); ctx.arc(cx, cy, r, 0, 7); };
-  stroke(ring(270), 12);
-  stroke(ring(222), 6);
+  const cx = w / 2, cy = h / 2, ring = r => () => { ctx.beginPath(); ctx.arc(cx, cy, r, 0, 7); };
+  stroke(ring(345), 14);
+  stroke(ring(284), 7);
   for (const turn of [0, Math.PI / 4]) {
     stroke(() => {
       ctx.beginPath();
-      for (let i = 0; i <= 4; i++) ctx.lineTo(cx + 220 * Math.sin(turn + i * Math.PI / 2), cy - 220 * Math.cos(turn + i * Math.PI / 2));
+      for (let i = 0; i <= 4; i++) ctx.lineTo(cx + 282 * Math.sin(turn + i * Math.PI / 2), cy - 282 * Math.cos(turn + i * Math.PI / 2));
     }, 6);
   }
   for (let i = 0; i < 24; i++) { // runes around the ring
     ctx.save();
     ctx.translate(cx, cy);
     ctx.rotate(i / 24 * Math.PI * 2);
-    ctx.translate(0, -246);
+    ctx.translate(0, -314.5);
+    ctx.scale(1.3, 1.3);
     stroke(() => {
       ctx.beginPath();
       const shapes = [[-7, 11, -7, -11, 7, 11, 7, -11], [0, 12, 0, -12, 8, -4], [-7, -11, 7, 11, 0, 0, 7, -11, -7, 11], [0, -12, -8, 0, 0, 12, 8, 0, 0, -12]];
@@ -121,14 +122,6 @@ const coverTexture = () => paint(1024, 1264, (ctx, w, h) => {
     }, 4);
     ctx.restore();
   }
-  ctx.textAlign = 'center';
-  ctx.lineJoin = 'round';
-  ctx.font = '800 176px "Grenze Gotisch"';
-  ctx.strokeStyle = INK;
-  ctx.lineWidth = 26;
-  ctx.strokeText('Ricky Wen', cx, 290);
-  ctx.fillStyle = gold;
-  ctx.fillText('Ricky Wen', cx, 290);
 });
 
 // ---- Bookmark tabs: the gesture guide ------------------------------------
@@ -229,8 +222,8 @@ export function createTome(overlay) {
   const setting = outlined(new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.23, 0.05, 8), gold), 0.015);
   const gem = outlined(new THREE.Mesh(new THREE.OctahedronGeometry(0.15, 0), gemMaterial), 0.012);
   gem.scale.y = 0.7;
-  setting.position.set(COVER.width / 2, 0.02, COVER.height * 0.06);
-  gem.position.set(COVER.width / 2, 0.07, COVER.height * 0.06);
+  setting.position.set(COVER.width / 2, 0.02, 0);
+  gem.position.set(COVER.width / 2, 0.07, 0);
   front.add(setting, gem);
   group.add(back, spine, front);
 

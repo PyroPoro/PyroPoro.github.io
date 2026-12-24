@@ -45,7 +45,7 @@ export const toon = options => new THREE.MeshToonMaterial({ gradientMap: steps, 
 export const glow = (color, strength) => new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(strength) });
 
 // Ink outline: a slightly fatter copy, seen from the inside. Corners share normals so it has no gaps.
-const inkMaterial = new THREE.MeshBasicMaterial({ color: INK, side: THREE.BackSide });
+export const inkMaterial = new THREE.MeshBasicMaterial({ color: INK, side: THREE.BackSide });
 export function outlined(mesh, width = 0.022) {
   const source = mesh.geometry.index ? mesh.geometry.toNonIndexed() : mesh.geometry;
   const position = source.attributes.position, normals = new Map();

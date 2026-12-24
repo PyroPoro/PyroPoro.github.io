@@ -56,7 +56,7 @@ export function createSparkles(count = 150) {
   return {
     points,
     update(dt, seconds, energy) {
-      owed = Math.min(8, owed + dt * (energy > 0.15 ? 40 + energy * 90 : 5));
+      owed = Math.min(8, owed + dt * (energy > 0.15 ? 20 + energy * 45 : 5));
       for (let i = 0; i < count; i++) {
         const part = parts[i];
         part.age += dt;

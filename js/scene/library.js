@@ -1,6 +1,6 @@
 // The library at night: a candlelit table in front of tall shelves and a moonlit window.
 import * as THREE from 'three';
-import { INK, box, glow, outlined, paint, planks, randomiser, toon, turned, wobblyLine } from './paint.js';
+import { INK, box, glow, inkMaterial, outlined, paint, planks, randomiser, toon, turned, wobblyLine } from './paint.js';
 
 const FLOOR = -3.1;
 
@@ -29,6 +29,12 @@ function table() {
 
 const teardrop = [[0, 0], [0.045, 0.02], [0.075, 0.07], [0.07, 0.13], [0.04, 0.2], [0.012, 0.27], [0, 0.31]];
 
+// Nudges a flame's bright core towards the camera: enough to show through the flame around it, but nothing else
+function showThrough(material) {
+  material.polygonOffset = true;
+  material.polygonOffsetUnits = -6000;
+}
+
 function candle(height, radius, flames) {
   const group = new THREE.Group();
   const wax = turned([[0, 0], [radius * 1.25, 0], [radius * 1.12, height * 0.12], [radius, height * 0.3], [radius, height * 0.96], [radius * 0.85, height], [radius * 0.5, height * 0.96], [0, height * 0.95]], toon({ color: '#fff1c4', emissive: '#ff9a3c', emissiveIntensity: 0.22 }), 0.02);
@@ -42,14 +48,11 @@ function candle(height, radius, flames) {
   const wick = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.07), toon({ color: INK }));
   wick.position.y = height;
   const flame = new THREE.Group();
-  const outer = new THREE.Mesh(new THREE.LatheGeometry(teardrop.map(([r, y]) => new THREE.Vector2(r, y)), 14), glow('#ff8a1f', 2.6));
-  const inner = new THREE.Mesh(outer.geometry, glow('#ffe89a', 4));
+  const outer = new THREE.Mesh(new THREE.LatheGeometry(teardrop.map(([r, y]) => new THREE.Vector2(r, y)), 14), glow('#ff8420', 1.25));
+  const inner = new THREE.Mesh(outer.geometry, glow('#ffe27a', 1.15));
   inner.scale.set(0.55, 0.6, 0.55);
   inner.position.set(0, 0.012, 0);
-  // The bright core is drawn over the outer flame
-  inner.renderOrder = 2;
-  inner.material.depthTest = false;
-  inner.material.transparent = true;
+  showThrough(inner.material);
   flame.add(outer, inner);
   flame.position.y = height + 0.03;
   group.add(wick, flame);
@@ -201,6 +204,14 @@ function shelves() {
   }
   const cube = new THREE.BoxGeometry(1, 1, 1), tint = new THREE.Color();
   for (const list of [wood, books, bands]) {
+    if (list !== bands) { // ink outlines: slightly fatter copies, seen from the inside
+      const ink = new THREE.InstancedMesh(cube, inkMaterial, list.length), at = new THREE.Vector3(), scale = new THREE.Vector3();
+      list.forEach(([transform], i) => {
+        transform.decompose(at, turn, scale);
+        ink.setMatrixAt(i, matrix.compose(at, turn, scale.addScalar(0.045)));
+      });
+      group.add(ink);
+    }
     const mesh = new THREE.InstancedMesh(cube, toon({}), list.length);
     list.forEach(([transform, colour], i) => {
       mesh.setMatrixAt(i, transform);
@@ -282,13 +293,19 @@ function moonWindow() {
 function floatingCandles() {
   const random = randomiser(31), group = new THREE.Group(), count = 34;
   const wax = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.06, 0.06, 0.42, 8), toon({ color: '#fff1c4', emissive: '#ff9a3c', emissiveIntensity: 0.4 }), count);
-  const fire = new THREE.InstancedMesh(new THREE.SphereGeometry(0.075, 8, 8), glow('#ffa53a', 9), count);
+  const drop = teardrop.map(([r, y]) => new THREE.Vector2(r * 1.15, y * 1.15));
+  const fire = new THREE.InstancedMesh(new THREE.LatheGeometry(drop, 10), glow('#ff8f26', 1.35), count);
+  const heart = new THREE.InstancedMesh(new THREE.LatheGeometry(drop.map(p => p.clone().multiplyScalar(0.6)), 10), glow('#ffe27a', 1.6), count);
+  showThrough(heart.material);
+  const edge = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.082, 0.082, 0.464, 8), inkMaterial, count);
   const matrix = new THREE.Matrix4();
   for (let i = 0; i < count; i++) {
     const x = random(-9, 9), y = random(1.1, 5), z = random(-8.6, -5.6);
     wax.setMatrixAt(i, matrix.makeTranslation(x, y, z));
-    fire.setMatrixAt(i, matrix.makeTranslation(x, y + 0.3, z));
+    edge.setMatrixAt(i, matrix);
+    fire.setMatrixAt(i, matrix.makeTranslation(x, y + 0.21, z));
+    heart.setMatrixAt(i, matrix);
   }
-  group.add(wax, fire);
+  group.add(wax, edge, fire, heart);
   return group;
 }
