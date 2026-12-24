@@ -294,8 +294,8 @@ function floatingCandles() {
   const random = randomiser(31), group = new THREE.Group(), count = 34;
   const wax = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.06, 0.06, 0.42, 8), toon({ color: '#fff1c4', emissive: '#ff9a3c', emissiveIntensity: 0.4 }), count);
   const drop = teardrop.map(([r, y]) => new THREE.Vector2(r * 1.15, y * 1.15));
-  const fire = new THREE.InstancedMesh(new THREE.LatheGeometry(drop, 10), glow('#ff8f26', 1.35), count);
-  const heart = new THREE.InstancedMesh(new THREE.LatheGeometry(drop.map(p => p.clone().multiplyScalar(0.6)), 10), glow('#ffe27a', 1.6), count);
+  const fire = new THREE.InstancedMesh(new THREE.LatheGeometry(drop, 10), glow('#ffa53a', 7), count); // bright enough to glow through the blur
+  const heart = new THREE.InstancedMesh(new THREE.LatheGeometry(drop.map(p => p.clone().multiplyScalar(0.6)), 10), glow('#ffe27a', 7), count);
   showThrough(heart.material);
   const edge = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.082, 0.082, 0.464, 8), inkMaterial, count);
   const matrix = new THREE.Matrix4();

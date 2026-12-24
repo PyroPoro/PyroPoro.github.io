@@ -129,8 +129,7 @@ export async function start() {
     bookCentre.set(lerp(1.2, 0, e), 0.2, 0);
     lens.uniforms.focus.value = camera.position.distanceTo(bookCentre);
     lens.uniforms.range.value = 1.5;
-    // The library starts in focus and softens as the camera moves in. The page itself is always sharp.
-    lens.uniforms.aperture.value = 0.075 * smoothstep(progress, 0, 0.5) * (1 - smoothstep(progress, 0.82, 1));
+    lens.uniforms.aperture.value = 0.075 * (1 - smoothstep(progress, 0.82, 1)); // the page itself is always sharp
   }
 
   // ---- Lining the real page up with the paper -------------------------------
@@ -339,7 +338,7 @@ export async function start() {
     const burst = story.pace ? Math.sin(Math.PI * between(story.clock, 0.6, 2.7)) : 0;
     magic.intensity = 0.25 + burst * 15 + pulse * 12;
     tome.gemMaterial.emissiveIntensity = 1.2 + 0.5 * Math.sin(seconds * 2);
-    sparkles.update(dt, seconds, Math.max(burst, pulse));
+    sparkles.update(dt, seconds, Math.max(burst, story.clock ? pulse : 0), story.clock === INTRO);
     if (story.clock && page(shown, 'right').circle) circle.draw(seconds);
 
     lens.render(scene, camera);

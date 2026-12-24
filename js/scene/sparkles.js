@@ -55,8 +55,10 @@ export function createSparkles(count = 150) {
 
   return {
     points,
-    update(dt, seconds, energy) {
-      owed = Math.min(8, owed + dt * (energy > 0.15 ? 20 + energy * 45 : 5));
+    // `energy` is how strongly stars pour out; `resting` lets a few drift up around the open book
+    update(dt, seconds, energy, resting) {
+      owed = Math.min(8, owed + dt * (energy > 0.15 ? 20 + energy * 45 : resting ? 5 : 0));
+      if (energy <= 0.15 && !resting) owed = 0;
       for (let i = 0; i < count; i++) {
         const part = parts[i];
         part.age += dt;
