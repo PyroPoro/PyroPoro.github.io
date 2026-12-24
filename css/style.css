@@ -145,7 +145,8 @@ dd a:hover { color: var(--magic-deep); }
 .whisper:empty { display: none; }
 .draw-layer { position: fixed; inset: 0; z-index: 8; touch-action: none; background: rgb(161 27 224 / .16); }
 .pressing iframe { pointer-events: none; } /* embeds would swallow the stroke */
-.drawing, .drawing * { cursor: crosshair !important; user-select: none; -webkit-user-select: none; }
+.orb, .orb * { cursor: none !important; } /* js/magic.js draws a magic orb instead */
+.drawing, .drawing * { user-select: none; -webkit-user-select: none; }
 .turning { z-index: 3; backface-visibility: hidden; }
 
 /* ---- Two facing pages. Keep in step with `facing` in book.js ---- */

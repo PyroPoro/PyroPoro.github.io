@@ -1,4 +1,4 @@
-// The cursor's magic: a short trail at all times, a bold line while the left button is held,
+// The cursor's magic: an orb in place of the arrow, a short trail, a bold line while the left button is held,
 // and a page turn when the line makes a known symbol.
 (() => {
   const canvas = document.querySelector('.magic');
@@ -24,7 +24,10 @@
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
     ctx.lineCap = ctx.lineJoin = 'round';
   }
-  addEventListener('resize', fit);
+  addEventListener('resize', () => {
+    fit(); // clears the canvas, so draw again straight away
+    wake();
+  });
   fit();
 
   function line(points, color, width, alpha) {
@@ -75,13 +78,14 @@
       s.life -= dt * s.decay;
       s.x += s.vx * dt;
       s.y += s.vy * dt;
-      s.vy += 120 * dt;
+      s.vy += 120 * (s.weight ?? 1) * dt;
       ctx.globalAlpha = Math.max(0, s.life);
       ctx.fillStyle = s.color;
       const r = Math.max(0, s.size * s.life);
       ctx.fillRect(s.x - r / 2, s.y - r / 2, r, r);
     }
     sparks = sparks.filter(s => s.life > 0);
+    drawOrb(now / 1000, dt);
     for (const mote of motes) {
       mote.y -= mote.speed * dt;
       mote.x += Math.sin(now / 1400 + mote.phase) * 9 * dt;
@@ -90,7 +94,103 @@
       ctx.fillStyle = mote.color;
       star(mote.x, mote.y, mote.size);
     }
-    if (drawing || trail.length || fading || sparks.length || motes.length) wake();
+    if (drawing || trail.length || fading || motes.length || now - orb.moved < 400) wake();
+    else if (orb.shown || sparks.length) setTimeout(wake, 30); // a lying-still orb needs fewer frames
+  }
+
+  // ---- The orb: the size of an ordinary cursor, its centre is the point that clicks ----
+
+  const orb = { x: 0, y: 0, shown: false, over: null, moved: 0, speed: 0, gold: 0, press: 0, owed: 0 };
+  const page = document.documentElement;
+
+  function glowBall(radius, inner, middle, outer, alpha) {
+    const fill = ctx.createRadialGradient(orb.x - radius * 0.3, orb.y - radius * 0.35, 0, orb.x, orb.y, radius);
+    fill.addColorStop(0, inner);
+    fill.addColorStop(0.5, middle);
+    fill.addColorStop(1, outer);
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = fill;
+    ctx.beginPath();
+    ctx.arc(orb.x, orb.y, radius, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  function drawOrb(seconds, dt) {
+    if (!orb.shown) return;
+    // Gold means it can be clicked
+    const clickable = page.classList.contains('over-tome') || Boolean(orb.over?.closest?.('a, button'));
+    const ease = Math.min(1, dt * 14);
+    orb.gold += ((clickable && !drawing ? 1 : 0) - orb.gold) * ease;
+    orb.press += ((stroke ? 1 : 0) - orb.press) * ease;
+    orb.speed *= Math.exp(-dt * 8);
+    const { x, y, gold } = orb, r = 6.6 * (1 + 0.22 * gold - 0.14 * orb.press + 0.05 * Math.sin(seconds * 5));
+
+    // Wisps float off it, more of them when it moves
+    orb.owed = Math.min(3, orb.owed + dt * (5 + Math.min(orb.speed, 1200) * 0.016));
+    for (; orb.owed >= 1; orb.owed--) {
+      const angle = Math.random() * Math.PI * 2;
+      sparks.push({
+        x: x + Math.cos(angle) * r, y: y + Math.sin(angle) * r, vx: Math.cos(angle) * 14, vy: Math.sin(angle) * 14 - 8, weight: -0.2,
+        size: 2 + Math.random() * 2.2, life: 1, decay: 1.5 + Math.random(), color: gold > 0.5 || Math.random() < 0.3 ? '#ffbe1a' : GLOW,
+      });
+    }
+
+    const halo = ctx.createRadialGradient(x, y, r * 0.6, x, y, r * 2.3);
+    halo.addColorStop(0, gold > 0.5 ? '#ffc83a' : GLOW);
+    halo.addColorStop(1, gold > 0.5 ? 'rgb(255 200 58 / 0)' : 'rgb(210 60 255 / 0)');
+    ctx.globalAlpha = 0.6;
+    ctx.fillStyle = halo;
+    ctx.beginPath();
+    ctx.arc(x, y, r * 2.3, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Three little stars circle it, passing behind and in front
+    const orbiters = [0, 1, 2].map(i => seconds * 3.2 + i * Math.PI * 2 / 3);
+    const orbit = front => orbiters.forEach((angle, i) => {
+      if (Math.sin(angle) > 0 !== front) return;
+      const wide = Math.cos(angle) * r * 1.95, deep = Math.sin(angle) * r * 0.75, tilt = -0.45;
+      ctx.globalAlpha = front ? 1 : 0.7;
+      ctx.fillStyle = i ? '#ffbe1a' : '#f3c9ff';
+      star(x + wide * Math.cos(tilt) - deep * Math.sin(tilt), y + wide * Math.sin(tilt) + deep * Math.cos(tilt), front ? 3.4 : 2.5);
+    });
+    orbit(false);
+
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = '#2b1245';
+    ctx.beginPath();
+    ctx.arc(x, y, r + 1.7, 0, Math.PI * 2);
+    ctx.fill();
+    glowBall(r, '#fbe6ff', GLOW, '#6a0fa0', 1);
+    if (gold > 0.01) glowBall(r, '#fffbe0', '#ffc83a', '#e0780c', gold);
+    ctx.globalAlpha = 0.75; // magic swirling inside
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 1.2;
+    for (const [size, turn] of [[0.62, seconds * 3], [0.36, -seconds * 4.4]]) {
+      ctx.beginPath();
+      ctx.arc(x, y, r * size, turn, turn + 1.9);
+      ctx.stroke();
+    }
+    orbit(true);
+  }
+
+  if (!calm.matches) {
+    addEventListener('pointermove', event => {
+      if (event.pointerType !== 'mouse') return;
+      const now = performance.now();
+      if (orb.shown) orb.speed += (Math.hypot(event.clientX - orb.x, event.clientY - orb.y) / Math.max(1, now - orb.moved) * 1000 - orb.speed) * 0.3;
+      Object.assign(orb, { x: event.clientX, y: event.clientY, shown: true, moved: now });
+      page.classList.add('orb'); // hides the real cursor
+    });
+    // Videos and the game show the ordinary cursor, because the page cannot follow the mouse inside them
+    addEventListener('pointerover', event => {
+      orb.over = event.target;
+      if (event.target.tagName === 'IFRAME') orb.shown = false;
+      wake();
+    });
+    page.addEventListener('pointerleave', () => {
+      orb.shown = false;
+      wake();
+    });
   }
 
   // Ambient magic: a few small stars drifting up the spine and margins, clear of the text
