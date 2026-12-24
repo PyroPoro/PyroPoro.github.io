@@ -59,7 +59,7 @@ function candle(height, radius, flames) {
   group.add(wick, flame);
   const fire = { flame, phase: height * 37 + radius * 91, heat: 0, lean: 0 };
   flames.push(fire);
-  group.userData.toy = { kind: 'candle', flame: fire, top: height + 0.3 };
+  group.userData.toy = { kind: 'candle', flame: fire };
   return group;
 }
 
@@ -74,7 +74,7 @@ function potion(colour, profile, level) {
   const cork = box(top[0] * 1.6, 0.13, top[0] * 1.6, toon({ color: '#b5702c' }), 0.016);
   cork.position.y = top[1] + 0.03;
   group.add(liquid, glass, cork);
-  group.userData.toy = { kind: 'potion', liquid, cork, corkRest: cork.position.y, colour, top: top[1] + 0.12 };
+  group.userData.toy = { kind: 'potion', liquid, cork, corkRest: cork.position.y };
   return group;
 }
 

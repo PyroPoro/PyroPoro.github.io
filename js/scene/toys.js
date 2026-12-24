@@ -1,4 +1,4 @@
-// Things on the table that react when the mouse passes over them: flames flare, flasks rock and fizz,
+// Things on the table that react when the mouse passes over them: flames flare, flasks rock and glow,
 // the quill sways, and books and the scroll get a nudge.
 import * as THREE from 'three';
 
@@ -29,7 +29,6 @@ const kinds = {
       toy.flame.heat = toy.lively;
       toy.flame.lean = toy.swing.value;
     },
-    fizz: { rate: 7, from: [0, 1.28, 0], spread: 0.03, rise: [0.35, 0.8], size: [0.022, 0.045], life: [0.5, 1.1], colours: ['#ffc83a', '#ff8420'] },
   },
   potion: {
     spring: [170, 4.2],
@@ -46,7 +45,6 @@ const kinds = {
     poke(toy) {
       toy.hop.speed = 1.9;
     },
-    fizz: { rate: 9, from: [0, 0.68, 0], spread: 0.05, rise: [0.25, 0.5], size: [0.03, 0.075], life: [0.9, 1.7], bubble: true },
   },
   quill: {
     spring: [90, 3.4],
@@ -56,7 +54,7 @@ const kinds = {
       toy.quill.rotation.x = toy.rest.x + toy.swing.value * 0.35;
       toy.object.rotation.z = toy.swing.value * 0.1;
     },
-    fizz: { rate: 4, from: [0.1, 0.9, 0.1], spread: 0.16, rise: [0.05, 0.25], size: [0.03, 0.06], life: [0.7, 1.4], colours: ['#c04bff', '#e9a6ff'] },
+    glints: { rate: 4, from: [0.1, 0.9, 0.1], spread: 0.16, rise: [0.05, 0.25], size: [0.03, 0.06], life: [0.7, 1.4], colours: ['#c04bff', '#e9a6ff'] },
   },
   scroll: {
     spring: [60, 4],
@@ -110,7 +108,7 @@ export function createToys(objects, sparkles) {
         const way = sideways ? -Math.sign(sideways) : Math.random() < 0.5 ? -1 : 1;
         nearest.swing.speed += way * nearest.behaviour.push * Math.min(1.3, 0.75 + Math.abs(sideways) / 60);
         nearest.behaviour.poke?.(nearest);
-        nearest.owed = nearest.behaviour.fizz ? 4 : 0;
+        nearest.owed = nearest.behaviour.glints ? 4 : 0;
       }
       held = nearest;
     },
@@ -129,18 +127,15 @@ export function createToys(objects, sparkles) {
         toy.dt = dt;
         behaviour.move(toy, seconds);
 
-        const { fizz } = behaviour;
-        if (fizz && goal) {
-          for (toy.owed += dt * fizz.rate; toy.owed >= 1; toy.owed--) {
-            spot.set(...fizz.from);
-            if (toy.top) spot.y = toy.top;
-            toy.object.localToWorld(spot);
-            spot.x += random(-fizz.spread, fizz.spread);
-            spot.y += random(-fizz.spread, fizz.spread);
-            const colours = fizz.colours ?? [toy.colour];
+        const { glints } = behaviour;
+        if (glints && goal) {
+          for (toy.owed += dt * glints.rate; toy.owed >= 1; toy.owed--) {
+            toy.object.localToWorld(spot.set(...glints.from));
+            spot.x += random(-glints.spread, glints.spread);
+            spot.y += random(-glints.spread, glints.spread);
             sparkles.emit(spot, {
-              colour: colours[Math.floor(random(0, colours.length))], bubble: fizz.bubble,
-              velocity: [random(-0.09, 0.09), random(...fizz.rise), random(-0.06, 0.06)], size: random(...fizz.size), life: random(...fizz.life),
+              colour: glints.colours[Math.floor(random(0, glints.colours.length))],
+              velocity: [random(-0.09, 0.09), random(...glints.rise), random(-0.06, 0.06)], size: random(...glints.size), life: random(...glints.life),
             });
           }
         }
