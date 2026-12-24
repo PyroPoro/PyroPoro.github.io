@@ -88,8 +88,8 @@ export async function start() {
   const lens = createLens(renderer);
   const orbit = (target, radius, polar, azimuth) => {
     camera.position.set(Math.sin(polar) * Math.sin(azimuth), Math.cos(polar), Math.sin(polar) * Math.cos(azimuth)).multiplyScalar(radius).add(target);
-    camera.up.set(0, 1, 0);
-    if (polar < 0.3) camera.up.set(0, 0.2, -1).normalize();
+    // "Up" follows the orbit itself, so the view stays steady all the way to looking straight down
+    camera.up.set(-Math.cos(polar) * Math.sin(azimuth), Math.sin(polar), -Math.cos(polar) * Math.cos(azimuth));
     camera.lookAt(target);
     camera.updateMatrixWorld();
   };
