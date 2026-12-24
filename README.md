@@ -31,6 +31,7 @@ The 3D library, in `js/scene/`. Every model and texture is made in code:
 - `main.js`: the library view and opening shot, lighting, page turning, and lining the real page up with the paper
 - `tome.js`: the book, its bending pages and the bookmark tabs
 - `library.js`: the room, shelves, table and everything on it
+- `toys.js`: how the things on the table react when the mouse passes over them
 - `circle.js`, `sparkles.js`, `lens.js`, `paint.js`: the magic circle, stars, depth of field, and the inked look
 
 **After changing any page's text or styling, reprint the 3D pages** (they are pictures in `assets/pages/`):

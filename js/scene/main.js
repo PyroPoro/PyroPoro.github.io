@@ -5,6 +5,7 @@ import { createLibrary } from './library.js';
 import { createMagicCircle } from './circle.js';
 import { createSparkles } from './sparkles.js';
 import { createTome, PAGE } from './tome.js';
+import { createToys } from './toys.js';
 
 const INTRO = 3; // seconds
 const LEAF = { width: 820, height: 1000 }; // size of a page in scene.css
@@ -53,6 +54,7 @@ export async function start() {
   const circle = await createMagicCircle(document.querySelector('#home .recto'), LEAF);
   const tome = createTome(circle), library = createLibrary(), sparkles = createSparkles();
   scene.add(tome.group, library.group, sparkles.points);
+  const toys = createToys(library.things, sparkles);
 
   scene.add(new THREE.HemisphereLight('#9d95e0', '#3a2540', 1.0));
   const key = new THREE.SpotLight('#fff1dc', 80, 16, 0.56, 1, 1.6);
@@ -67,10 +69,11 @@ export async function start() {
   key.shadow.radius = 5;
   const moon = new THREE.DirectionalLight('#7fa0ff', 0.7);
   moon.position.set(1, 5, -10);
-  const candles = [[-2.95, 1.5, -1.25, 2.6], [3.3, 1.3, -1.6, 2.6]].map(([x, y, z, power]) => {
+  const candles = [[-2.95, 1.5, -1.25, 0], [3.3, 1.3, -1.6, 2]].map(([x, y, z, flame]) => {
+    const power = 2.6;
     const light = new THREE.PointLight('#ff9d47', power, 9, 1.8);
     light.position.set(x, y, z);
-    light.userData.power = power;
+    Object.assign(light.userData, { power, fire: library.flames[flame] });
     return light;
   });
   const hall = [[-6, 3.6, -6.5], [6, 3.6, -6.5]].map(([x, y, z]) => { // the floating candles light the shelves
@@ -250,6 +253,7 @@ export async function start() {
     story.started = performance.now();
     root.add('busy');
     root.remove('over-tome');
+    toys.reach(null);
     beacon.classList.remove('on');
     return new Promise(resolve => story.arrived.push(resolve));
   }
@@ -296,6 +300,7 @@ export async function start() {
   addEventListener('pointermove', event => {
     const over = overTome(event);
     root.toggle('over-tome', over);
+    toys.reach(over || story.clock || story.pace ? null : ray.ray, event.movementX); // only in the library
     beacon.classList.toggle('keen', over);
   });
   addEventListener('click', event => { if (beacon.contains(event.target) ? !story.clock && !story.pace : overTome(event)) open(); });
@@ -322,16 +327,19 @@ export async function start() {
       if (turn) tome.pose();
     }
     if (tome.animateTabs(seconds, dt)) refresh();
+    if (toys.update(dt, seconds)) refresh();
     still = moving ? 0 : still + 1;
     renderer.shadowMap.autoUpdate = still < 3; // shadows only change when something moves
 
-    for (const { flame, seed } of library.flames) {
-      const sway = Math.sin(seconds * 7 + seed) * 0.6 + Math.sin(seconds * 11.3 + seed * 2) * 0.4;
-      flame.scale.set(1 - sway * 0.05, 1 + sway * 0.12, 1 - sway * 0.05);
-      flame.rotation.z = sway * 0.07;
+    for (const fire of library.flames) {
+      const { flame, heat, lean } = fire;
+      fire.phase += dt * (1 + heat * 1.7); // a disturbed flame dances faster and burns taller
+      const sway = Math.sin(fire.phase * 7) * 0.6 + Math.sin(fire.phase * 11.3) * 0.4;
+      flame.scale.set(1 + heat * 0.35 - sway * 0.05, 1 + heat * 0.6 + sway * (0.12 + heat * 0.16), 1 + heat * 0.35 - sway * 0.05);
+      flame.rotation.z = sway * (0.07 + heat * 0.1) + lean;
     }
     const flicker = 1 + 0.05 * Math.sin(seconds * 8.3) + 0.035 * Math.sin(seconds * 13.7);
-    for (const light of candles) light.intensity = light.userData.power * flicker;
+    for (const light of candles) light.intensity = light.userData.power * flicker * (1 + light.userData.fire.heat * (1.6 + 0.5 * Math.sin(seconds * 19)));
     key.intensity = 80 * (0.985 + 0.015 * flicker);
 
     pulse *= Math.exp(-dt * 2.6);

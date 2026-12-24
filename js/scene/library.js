@@ -6,8 +6,9 @@ const FLOOR = -3.1;
 
 export function createLibrary() {
   const group = new THREE.Group(), flames = [];
-  group.add(table(), room(), shelves(), moonWindow(), ...props(flames), floatingCandles());
-  return { group, flames };
+  const things = props(flames); // each says in userData.toy how it reacts to the mouse (see toys.js)
+  group.add(table(), room(), shelves(), moonWindow(), ...things, floatingCandles());
+  return { group, flames, things };
 }
 
 // ---- Table and what is on it ----------------------------------------------
@@ -56,7 +57,9 @@ function candle(height, radius, flames) {
   flame.add(outer, inner);
   flame.position.y = height + 0.03;
   group.add(wick, flame);
-  flames.push({ flame, seed: height * 37 + radius * 91 });
+  const fire = { flame, phase: height * 37 + radius * 91, heat: 0, lean: 0 };
+  flames.push(fire);
+  group.userData.toy = { kind: 'candle', flame: fire, top: height + 0.3 };
   return group;
 }
 
@@ -71,6 +74,7 @@ function potion(colour, profile, level) {
   const cork = box(top[0] * 1.6, 0.13, top[0] * 1.6, toon({ color: '#b5702c' }), 0.016);
   cork.position.y = top[1] + 0.03;
   group.add(liquid, glass, cork);
+  group.userData.toy = { kind: 'potion', liquid, cork, corkRest: cork.position.y, colour, top: top[1] + 0.12 };
   return group;
 }
 
@@ -87,6 +91,7 @@ function closedBook(width, height, depth, colour) {
     group.add(band);
   }
   group.add(paper, top, bottom, spine);
+  group.userData.toy = { kind: 'book' };
   return group;
 }
 
@@ -117,6 +122,7 @@ function props(flames) {
   quill.position.set(0.03, 0.3, -0.03);
   quill.rotation.set(-0.3, -0.35, -0.3);
   inkwell.add(quill);
+  inkwell.userData.toy = { kind: 'quill', quill };
 
   const round = [[0, 0], [0.18, 0], [0.27, 0.08], [0.3, 0.2], [0.25, 0.33], [0.1, 0.42], [0.09, 0.58], [0.12, 0.6]];
   const cone = [[0, 0], [0.26, 0], [0.28, 0.04], [0.1, 0.42], [0.09, 0.56], [0.12, 0.58]];
@@ -126,8 +132,10 @@ function props(flames) {
   const band = new THREE.Mesh(new THREE.CylinderGeometry(0.117, 0.117, 0.14, 14), toon({ color: '#d6322c' }));
   scroll.add(roll, band);
   scroll.rotation.z = Math.PI / 2;
-  const scrollHolder = new THREE.Group();
-  scrollHolder.add(scroll);
+  const roller = new THREE.Group(), scrollHolder = new THREE.Group();
+  roller.add(scroll);
+  scrollHolder.add(roller);
+  scrollHolder.userData.toy = { kind: 'scroll', roller };
 
   return [
     place(candle(0.95, 0.15, flames), -2.95, 0, -1.25),

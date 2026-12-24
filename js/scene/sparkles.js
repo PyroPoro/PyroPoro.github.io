@@ -1,5 +1,8 @@
 // Little stars that pour out of the tome as it opens, then drift up around its edges, clear of the text.
+// Also the bubbles, embers and glints that things on the table give off.
 import * as THREE from 'three';
+
+const BUBBLE = 100;
 
 export function createSparkles(count = 150) {
   const position = new Float32Array(count * 3), look = new Float32Array(count * 3), tint = new Float32Array(count * 3);
@@ -7,11 +10,10 @@ export function createSparkles(count = 150) {
   const colours = ['#ffc83a', '#c04bff', '#e9a6ff'].map(colour => new THREE.Color(colour));
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.BufferAttribute(position, 3));
-  geometry.setAttribute('look', new THREE.BufferAttribute(look, 3)); // size, opacity, spin
+  geometry.setAttribute('look', new THREE.BufferAttribute(look, 3)); // size, opacity, spin (or BUBBLE)
   geometry.setAttribute('tint', new THREE.BufferAttribute(tint, 3));
   const points = new THREE.Points(geometry, new THREE.ShaderMaterial({
-    transparent: true,
-    depthWrite: false,
+    transparent: true, // they still write depth, so that the lens keeps them in focus
     vertexShader: /* glsl */`
       attribute vec3 look, tint;
       varying vec3 vLook, vTint;
@@ -26,6 +28,14 @@ export function createSparkles(count = 150) {
       varying vec3 vLook, vTint;
       void main() {
         vec2 p = (gl_PointCoord - 0.5) * 2.0;
+        if (vLook.z > 50.0) { // a bubble: an inked ring with a highlight
+          float d = length(p);
+          if (d > 1.0) discard;
+          vec3 skin = mix(vTint * 1.5, vec3(0.024, 0.006, 0.06), smoothstep(0.7, 0.78, d));
+          skin = mix(vec3(1.6), skin, smoothstep(0.16, 0.26, length(p - vec2(-0.3, -0.32))));
+          gl_FragColor = vec4(skin, vLook.y);
+          return;
+        }
         p = mat2(cos(vLook.z), -sin(vLook.z), sin(vLook.z), cos(vLook.z)) * p;
         float star = pow(abs(p.x), 0.6) + pow(abs(p.y), 0.6); // a four-pointed star
         if (star > 0.95) discard;
@@ -34,6 +44,7 @@ export function createSparkles(count = 150) {
   }));
   points.frustumCulled = false;
 
+  const mixer = new THREE.Color();
   let owed = 0; // stars waiting to be born
   const random = (min, max) => min + Math.random() * (max - min);
   function spawn(i, energy) {
@@ -55,6 +66,15 @@ export function createSparkles(count = 150) {
 
   return {
     points,
+    emit(from, { colour, velocity, size, life, bubble }) {
+      const i = parts.findIndex(part => part.age >= part.life);
+      if (i < 0) return;
+      from.toArray(position, i * 3);
+      Object.assign(parts[i], { age: 0, life, size });
+      parts[i].velocity.set(...velocity);
+      mixer.set(colour).toArray(tint, i * 3);
+      look[i * 3 + 2] = bubble ? BUBBLE : random(-0.4, 0.4);
+    },
     // `energy` is how strongly stars pour out; `resting` lets a few drift up around the open book
     update(dt, seconds, energy, resting) {
       owed = Math.min(8, owed + dt * (energy > 0.15 ? 20 + energy * 45 : resting ? 5 : 0));
@@ -63,7 +83,7 @@ export function createSparkles(count = 150) {
         const part = parts[i];
         part.age += dt;
         if (part.age >= part.life) {
-          look[i * 3 + 1] = 0;
+          look[i * 3] = look[i * 3 + 1] = 0;
           if (owed >= 1) { owed--; spawn(i, energy); }
           continue;
         }
@@ -72,8 +92,9 @@ export function createSparkles(count = 150) {
         position[i * 3 + 1] += part.velocity.y * dt;
         position[i * 3 + 2] += part.velocity.z * dt;
         const t = part.age / part.life;
-        look[i * 3] = part.size * Math.min(1, t * 6);
-        look[i * 3 + 1] = Math.min(1, (1 - t) * 2.5);
+        // They grow in and shrink away. Fading out would show the unblurred room behind them.
+        look[i * 3] = part.size * Math.min(1, t * 6, (1 - t) * 3);
+        look[i * 3 + 1] = 1;
       }
       for (const name of ['position', 'look', 'tint']) geometry.attributes[name].needsUpdate = true;
     },
