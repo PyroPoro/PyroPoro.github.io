@@ -108,7 +108,8 @@
     ctx.fill();
   }
 
-  if (!calm.matches) motes = Array.from({ length: innerWidth < 800 ? 8 : 16 }, newMote);
+  const inScene = document.documentElement.classList.contains('three'); // the 3D scene has its own
+  if (!calm.matches && !inScene) motes = Array.from({ length: innerWidth < 800 ? 8 : 16 }, newMote);
 
   function wake() {
     if (!frame) frame = requestAnimationFrame(render);
@@ -132,6 +133,7 @@
     const symbol = Gesture.recognise(points);
     fading = { points, life: 1, hit: Boolean(symbol) };
     if (!symbol) return say('Fizzled!', points);
+    Book.stage?.pulse();
     Gesture.resample(points, 40).points.forEach(p => addSparks(p.x, p.y, 4, 130));
     setDrawMode(false);
 

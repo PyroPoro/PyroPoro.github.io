@@ -5,6 +5,7 @@ const Book = (() => {
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   const facing = matchMedia('(min-width: 1000px) and (min-aspect-ratio: 5/4)'); // keep in step with style.css
   let current = null, turning = [];
+  let stage = null; // the 3D scene, once it is ready to turn pages
 
   function show(id, animate) {
     const next = spreads.find(spread => spread.id === id) || spreads[0], previous = current;
@@ -24,7 +25,13 @@ const Book = (() => {
     if (!previous) return;
 
     previous.querySelectorAll('.player').forEach(closePlayer);
-    next.querySelector('[tabindex="-1"]').focus({ preventScroll: true });
+    const focus = () => { if (current === next) next.querySelector('[tabindex="-1"]').focus({ preventScroll: true }); };
+    if (document.documentElement.classList.contains('three')) {
+      previous.classList.remove('open');
+      stage?.turn(spreads.indexOf(previous), spreads.indexOf(next)).then(focus);
+      return;
+    }
+    focus();
     if (!animate || calm.matches) previous.classList.remove('open');
     else turnLeaf(previous, next, spreads.indexOf(next) > spreads.indexOf(previous));
   }
@@ -101,5 +108,11 @@ const Book = (() => {
   }
 
   const titles = { home: 'Home', projects: 'Projects', experience: 'Experience', toolkit: 'Toolkit', contact: 'Contact' };
-  return { go, neighbour, get current() { return current.id; }, title: id => titles[id] };
+  return {
+    go, neighbour, title: id => titles[id],
+    get current() { return current.id; },
+    get spreads() { return spreads; },
+    get stage() { return stage; },
+    set stage(scene) { stage = scene; },
+  };
 })();

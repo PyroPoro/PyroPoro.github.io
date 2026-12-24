@@ -1,0 +1,44 @@
+/* The 3D library. Page text is printed on the 3D paper (see tools/render-pages.mjs); the real page
+   sits invisibly on top, lined up by js/scene/main.js, so links, videos and screen readers still work. */
+.three body { background: #120a1e; }
+.three.bake body { background: none; }
+.three .tome { position: static; height: auto; overflow: visible; }
+.scene { position: fixed; inset: 0; width: 100vw; height: 100dvh; max-width: none; opacity: 1; transition: opacity .5s; }
+.three.loading .scene { opacity: 0; }
+
+/* Every page is laid out at one fixed size, then fitted to the 3D paper */
+.three .book { position: fixed; inset: 0 auto auto 0; z-index: 2; font-size: 24px; }
+.three h1 { font-size: 5.6em; }
+.three .book::before { display: none; }
+.three .leaf { position: absolute; left: 0; top: 0; width: 820px; height: 1000px; transform-origin: 0 0; background-color: transparent; }
+.three .ink { position: absolute; inset: 7% 14.5% 11.5% 10%; margin-right: -.6em; padding: 0 .6em 0 0; display: flex; flex-direction: column; overflow: hidden; }
+.three .recto .ink { inset: 7% 10% 11.5% 14.5%; }
+.three .ink::before, .three .ink::after { content: ""; flex: 1; }
+.three .ink > * { flex: none; }
+.three .player { margin-inline: 4px; }
+
+/* Printing pages: everything visible, side by side, except the magic circle, which is animated live */
+.three.bake .recto { left: 820px; }
+.three.bake .circle { visibility: hidden; }
+.three.bake .ink :is(p, li, dd) { -webkit-text-stroke: .6px currentColor; } /* small text thins out when drawn in 3D */
+.three.bake *, .three.bake *::before, .three.bake *::after { animation: none !important; transition: none !important; }
+
+/* Viewing: the overlay is see-through, but can still be clicked, selected and read aloud */
+.three:not(.bake) .leaf { background-image: none; }
+.three:not(.bake) .ink, .three:not(.bake) .ink *, .three:not(.bake) .ink *::before, .three:not(.bake) .turn { color: transparent !important; background: none !important; border-color: transparent !important; outline-color: transparent; text-decoration-color: transparent !important; }
+.three:not(.bake) .ink svg, .three:not(.bake) .ink img { opacity: 0; }
+.three:not(.bake) .player.playing { border-color: var(--ink) !important; outline-color: var(--gold); background: #000 !important; }
+.three:not(.bake) .turn:hover, .three:not(.bake) dd a:hover { text-decoration: underline; text-decoration-thickness: 3px; text-decoration-color: var(--magic) !important; }
+.three:not(.bake) .player:not(.playing):hover { outline: 6px solid var(--magic); }
+.three:not(.bake) .book :focus-visible { outline: 4px solid var(--magic); }
+.three:not(.bake) .book [tabindex="-1"]:focus-visible { outline: none; }
+.three .book ::selection { background: rgb(161 27 224 / .35); }
+.three.loading .spread, .three.busy .spread { visibility: hidden !important; }
+
+/* The bookmark tabs are modelled in the scene; keep the list for screen readers */
+.three .guide { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+.summon { display: none; }
+.three.loading:not(.bake) .summon { position: fixed; inset: 0; display: grid; place-items: center; }
+.summon svg { width: 72px; height: 72px; fill: none; stroke: #c65bff; stroke-width: 3; stroke-linecap: round; stroke-dasharray: 100; animation: summon 1.4s ease-in-out infinite; }
+@keyframes summon { 0% { stroke-dashoffset: 100; } 60%, 100% { stroke-dashoffset: -100; } }

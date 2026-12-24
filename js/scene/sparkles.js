@@ -1,0 +1,79 @@
+// Little stars that pour out of the tome as it opens, then drift up around its edges, clear of the text.
+import * as THREE from 'three';
+
+export function createSparkles(count = 150) {
+  const position = new Float32Array(count * 3), look = new Float32Array(count * 3), tint = new Float32Array(count * 3);
+  const parts = Array.from({ length: count }, () => ({ age: 1, life: 1, velocity: new THREE.Vector3() }));
+  const colours = ['#ffc83a', '#c04bff', '#e9a6ff'].map(colour => new THREE.Color(colour));
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.BufferAttribute(position, 3));
+  geometry.setAttribute('look', new THREE.BufferAttribute(look, 3)); // size, opacity, spin
+  geometry.setAttribute('tint', new THREE.BufferAttribute(tint, 3));
+  const points = new THREE.Points(geometry, new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    vertexShader: /* glsl */`
+      attribute vec3 look, tint;
+      varying vec3 vLook, vTint;
+      void main() {
+        vLook = look;
+        vTint = tint;
+        vec4 seen = modelViewMatrix * vec4(position, 1.0);
+        gl_Position = projectionMatrix * seen;
+        gl_PointSize = look.x * projectionMatrix[1][1] * 900.0 / -seen.z;
+      }`,
+    fragmentShader: /* glsl */`
+      varying vec3 vLook, vTint;
+      void main() {
+        vec2 p = (gl_PointCoord - 0.5) * 2.0;
+        p = mat2(cos(vLook.z), -sin(vLook.z), sin(vLook.z), cos(vLook.z)) * p;
+        float star = pow(abs(p.x), 0.6) + pow(abs(p.y), 0.6); // a four-pointed star
+        if (star > 0.95) discard;
+        gl_FragColor = vec4(vTint * 2.2, vLook.y);
+      }`,
+  }));
+  points.frustumCulled = false;
+
+  let owed = 0; // stars waiting to be born
+  const random = (min, max) => min + Math.random() * (max - min);
+  function spawn(i, energy) {
+    const part = parts[i], burst = energy > 0.15;
+    if (burst) {
+      position.set([random(-0.25, 0.25), 0.25, random(-1.1, 1.1)], i * 3);
+      part.velocity.set(random(-1, 1), random(0.8, 2.4), random(-0.7, 0.7)).multiplyScalar(0.5 + energy * 0.6);
+    } else {
+      const [x, spread] = [[-2.15, 0.14], [2.2, 0.1], [0, 0.05]][Math.floor(random(0, 3))];
+      position.set([x + random(-spread, spread), 0.15, random(-1.3, 1.3)], i * 3);
+      part.velocity.set(random(-0.03, 0.03), random(0.05, 0.12), random(-0.08, 0));
+    }
+    part.age = 0;
+    part.life = burst ? random(0.7, 1.6) : random(2, 4);
+    part.size = burst ? random(0.05, 0.13) : random(0.035, 0.07);
+    colours[Math.floor(random(0, 3))].toArray(tint, i * 3);
+    look[i * 3 + 2] = random(-0.4, 0.4);
+  }
+
+  return {
+    points,
+    update(dt, seconds, energy) {
+      owed = Math.min(8, owed + dt * (energy > 0.15 ? 40 + energy * 90 : 5));
+      for (let i = 0; i < count; i++) {
+        const part = parts[i];
+        part.age += dt;
+        if (part.age >= part.life) {
+          look[i * 3 + 1] = 0;
+          if (owed >= 1) { owed--; spawn(i, energy); }
+          continue;
+        }
+        part.velocity.multiplyScalar(1 - dt * 0.6);
+        position[i * 3] += (part.velocity.x + Math.sin(seconds * 2 + i) * 0.03) * dt;
+        position[i * 3 + 1] += part.velocity.y * dt;
+        position[i * 3 + 2] += part.velocity.z * dt;
+        const t = part.age / part.life;
+        look[i * 3] = part.size * Math.min(1, t * 6);
+        look[i * 3 + 1] = Math.min(1, (1 - t) * 2.5);
+      }
+      for (const name of ['position', 'look', 'tint']) geometry.attributes[name].needsUpdate = true;
+    },
+  };
+}

@@ -16,7 +16,18 @@
   <link rel="preload" href="assets/fonts/grenze-gotisch.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/alegreya-sans-400.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/style.css">
-  <script>document.documentElement.classList.add('js')</script>
+  <link rel="stylesheet" href="css/scene.css">
+  <script>
+    // The 3D library needs WebGL 2, a mouse and motion. Otherwise, or with ?2d, the flat book is shown.
+    (() => {
+      const root = document.documentElement.classList, query = new URLSearchParams(location.search);
+      root.add('js');
+      if (query.has('bake')) root.add('three', 'bake');
+      else if (!query.has('2d') && matchMedia('(min-width: 900px) and (pointer: fine) and (prefers-reduced-motion: no-preference)').matches
+        && document.createElement('canvas').getContext('webgl2')) root.add('three', 'loading');
+    })();
+  </script>
+  <script type="importmap">{ "imports": { "three": "./vendor/three/three.module.min.js" } }</script>
 </head>
 <body>
   <!-- The gestures. Each is drawn once here and reused everywhere. -->
@@ -217,6 +228,7 @@
     </main>
   </div>
 
+  <div class="summon" aria-hidden="true"><svg><use href="#g-home"/></svg></div>
   <div class="draw-layer" hidden></div>
   <canvas class="magic" aria-hidden="true"></canvas>
   <p class="whisper" role="status"></p>
@@ -224,5 +236,14 @@
   <script src="js/gesture.js"></script>
   <script src="js/book.js"></script>
   <script src="js/magic.js"></script>
+  <script type="module">
+    const root = document.documentElement.classList;
+    if (root.contains('three') && !root.contains('bake')) {
+      import('./js/scene/main.js').then(scene => scene.start()).catch(error => {
+        console.error(error);
+        root.remove('three', 'loading', 'busy'); // fall back to the flat book
+      });
+    }
+  </script>
 </body>
 </html>

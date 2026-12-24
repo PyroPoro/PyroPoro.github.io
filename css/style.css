@@ -150,48 +150,48 @@ dd a:hover { color: var(--magic-deep); }
 
 /* ---- Two facing pages. Keep in step with `facing` in book.js ---- */
 @media (min-width: 1000px) and (min-aspect-ratio: 5/4) {
-  .js .book { font-size: clamp(12px, min(1.3vw, 2.3vh), 26px); }
-  .js .leaf { position: absolute; top: 0; bottom: 0; width: 50%; }
-  .js .verso { left: 0; transform-origin: right center; }
-  .js .recto { left: 50%; transform-origin: left center; }
+  .js:not(.three) .book { font-size: clamp(12px, min(1.3vw, 2.3vh), 26px); }
+  .js:not(.three) .leaf { position: absolute; top: 0; bottom: 0; width: 50%; }
+  .js:not(.three) .verso { left: 0; transform-origin: right center; }
+  .js:not(.three) .recto { left: 50%; transform-origin: left center; }
   /* The extra .6em on the right gives highlights at the end of a line room, so they never cause a scroll bar */
-  .js .ink { position: absolute; inset: 7% 14.5% 11.5% 10%; margin-right: -.6em; padding: 0 .6em 0 0; display: flex; flex-direction: column; overflow: hidden auto; scrollbar-width: thin; scrollbar-color: var(--magic-deep) transparent; }
-  .js .recto .ink { inset: 7% 10% 11.5% 14.5%; }
-  .js .ink::before, .js .ink::after { content: ""; flex: 1; } /* centre when it fits, scroll when it doesn't */
-  .js .ink > * { flex: none; }
-  .js .player { margin-inline: 4px; }
+  .js:not(.three) .ink { position: absolute; inset: 7% 14.5% 11.5% 10%; margin-right: -.6em; padding: 0 .6em 0 0; display: flex; flex-direction: column; overflow: hidden auto; scrollbar-width: thin; scrollbar-color: var(--magic-deep) transparent; }
+  .js:not(.three) .recto .ink { inset: 7% 10% 11.5% 14.5%; }
+  .js:not(.three) .ink::before, .js:not(.three) .ink::after { content: ""; flex: 1; } /* centre when it fits, scroll when it doesn't */
+  .js:not(.three) .ink > * { flex: none; }
+  .js:not(.three) .player { margin-inline: 4px; }
   /* Pictures also shrink to suit short windows */
-  .js .player { max-width: 84vh; }
-  .js .circle { width: min(82%, 56vh); }
-  .js .spot { max-width: 46vh; }
-  .js #projects .spot { max-width: 24vh; }
-  .js #toolkit .spot, .js #contact .spot { max-width: 74vh; }
+  .js:not(.three) .player { max-width: 84vh; }
+  .js:not(.three) .circle { width: min(82%, 56vh); }
+  .js:not(.three) .spot { max-width: 46vh; }
+  .js:not(.three) #projects .spot { max-width: 24vh; }
+  .js:not(.three) #toolkit .spot, .js:not(.three) #contact .spot { max-width: 74vh; }
 }
 
 /* ---- One page at a time ---- */
 @media (max-width: 999px), (max-aspect-ratio: 1249/1000) {
-  .js .book { inset: 8px 12px 92px 10px; font-size: 1rem; }
-  .js .book::before { inset: -2px -9px -12px -9px; }
-  .js .spread { position: absolute; inset: 0; overflow: hidden auto; overscroll-behavior: contain; border: 4px solid var(--ink); border-radius: var(--handmade); background: var(--parchment); box-shadow: inset 9px 0 0 #e0ae64, inset 15px 0 0 #f0cd8a, inset 0 0 0 7px #f0cd8a; transform-origin: left center; scrollbar-width: none; }
-  .js .spread { display: grid; grid-template-columns: 1fr 1fr; align-content: start; }
-  .js .leaf { display: contents; }
-  .js .ink { grid-column: 1 / -1; padding: 1.6em 1.3em 1.6em 1.6em; }
-  .js .recto .ink { padding-top: 0; }
-  .js .turn { position: static; grid-row: 3; margin: 0 1.2em 1em; }
-  .js .back { grid-column: 1; justify-self: start; }
-  .js .next { grid-column: 2; justify-self: end; }
-  h1 { font-size: 5em; }
-  .circle { width: min(80%, 24em); margin-block: 2.6em 3em; }
-  .js .guide { inset: auto 8px 8px; width: auto; display: grid; grid-template-columns: auto 1fr auto; gap: 7px; }
-  .js .guide ul { grid-template: 1fr 1fr / repeat(5, minmax(0, 1fr)) 26px; gap: 4px; grid-column: 2; }
-  .js .guide li { grid-row: 1 / 3; align-content: end; margin: -8px 0 0; padding: 12px 0 4px; border: 2.5px solid var(--ink); border-top: 0; border-radius: 0 0 10px 10px; font-size: .65rem; }
-  .js .guide li[aria-current] { translate: 0 4px; }
-  .js .guide li svg { width: 26px; height: 26px; }
-  .js .guide .flip { grid-column: 6; grid-row: 1; margin: 0; padding: 0; align-content: center; border-top: 2.5px solid var(--ink); border-radius: 8px; font-size: 0; }
-  .js .guide .flip + .flip { grid-row: 2; }
-  .js .guide .flip svg { width: 17px; height: 17px; stroke-width: 7; }
-  .mouse { grid-column: 1; margin: 8px 2px 0; }
-  .draw-toggle { grid-column: 3; }
+  .js:not(.three) .book { inset: 8px 12px 92px 10px; font-size: 1rem; }
+  .js:not(.three) .book::before { inset: -2px -9px -12px -9px; }
+  .js:not(.three) .spread { position: absolute; inset: 0; overflow: hidden auto; overscroll-behavior: contain; border: 4px solid var(--ink); border-radius: var(--handmade); background: var(--parchment); box-shadow: inset 9px 0 0 #e0ae64, inset 15px 0 0 #f0cd8a, inset 0 0 0 7px #f0cd8a; transform-origin: left center; scrollbar-width: none; }
+  .js:not(.three) .spread { display: grid; grid-template-columns: 1fr 1fr; align-content: start; }
+  .js:not(.three) .leaf { display: contents; }
+  .js:not(.three) .ink { grid-column: 1 / -1; padding: 1.6em 1.3em 1.6em 1.6em; }
+  .js:not(.three) .recto .ink { padding-top: 0; }
+  .js:not(.three) .turn { position: static; grid-row: 3; margin: 0 1.2em 1em; }
+  .js:not(.three) .back { grid-column: 1; justify-self: start; }
+  .js:not(.three) .next { grid-column: 2; justify-self: end; }
+  .js:not(.three) h1 { font-size: 5em; }
+  .js:not(.three) .circle { width: min(80%, 24em); margin-block: 2.6em 3em; }
+  .js:not(.three) .guide { inset: auto 8px 8px; width: auto; display: grid; grid-template-columns: auto 1fr auto; gap: 7px; }
+  .js:not(.three) .guide ul { grid-template: 1fr 1fr / repeat(5, minmax(0, 1fr)) 26px; gap: 4px; grid-column: 2; }
+  .js:not(.three) .guide li { grid-row: 1 / 3; align-content: end; margin: -8px 0 0; padding: 12px 0 4px; border: 2.5px solid var(--ink); border-top: 0; border-radius: 0 0 10px 10px; font-size: .65rem; }
+  .js:not(.three) .guide li[aria-current] { translate: 0 4px; }
+  .js:not(.three) .guide li svg { width: 26px; height: 26px; }
+  .js:not(.three) .guide .flip { grid-column: 6; grid-row: 1; margin: 0; padding: 0; align-content: center; border-top: 2.5px solid var(--ink); border-radius: 8px; font-size: 0; }
+  .js:not(.three) .guide .flip + .flip { grid-row: 2; }
+  .js:not(.three) .guide .flip svg { width: 17px; height: 17px; stroke-width: 7; }
+  .js:not(.three) .mouse { grid-column: 1; margin: 8px 2px 0; }
+  .js:not(.three) .draw-toggle { grid-column: 3; }
 }
 @media (hover: none) {
   .mouse { display: none; }
