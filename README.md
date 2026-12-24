@@ -15,6 +15,7 @@ WebGL 2 and people who prefer reduced motion get the flat book, which you can al
 | Spiral | Contact |
 | Chevron pointing right `>` | Next page |
 | Chevron pointing left `<` | Previous page |
+| Chevron pointing down `v` | Close the tome and return to the library (3D only) |
 
 The links at the foot of each page and the arrow keys also turn pages, one at a time.
 
@@ -27,7 +28,7 @@ The links at the foot of each page and the arrow keys also turn pages, one at a 
 
 The 3D library, in `js/scene/`. Every model and texture is made in code:
 
-- `main.js`: the opening shot, lighting, page turning, and lining the real page up with the paper
+- `main.js`: the library view and opening shot, lighting, page turning, and lining the real page up with the paper
 - `tome.js`: the book, its bending pages and the bookmark tabs
 - `library.js`: the room, shelves, table and everything on it
 - `circle.js`, `sparkles.js`, `lens.js`, `paint.js`: the magic circle, stars, depth of field, and the inked look

@@ -94,7 +94,11 @@ function props(flames) {
     return object;
   };
   const inkwell = new THREE.Group();
-  inkwell.add(turned([[0, 0], [0.2, 0], [0.24, 0.06], [0.22, 0.2], [0.11, 0.26], [0.13, 0.32], [0.09, 0.32], [0.08, 0.24], [0, 0.22]], toon({ color: '#3a4fb8' })));
+  inkwell.add(turned([[0, 0], [0.2, 0], [0.24, 0.06], [0.22, 0.2], [0.13, 0.26], [0.155, 0.33], [0.12, 0.33], [0.105, 0.26], [0.105, 0.22], [0, 0.22]], toon({ color: '#3a4fb8' })));
+  const ink = new THREE.Mesh(new THREE.CircleGeometry(0.106, 20), toon({ color: '#1d1038' }));
+  ink.rotation.x = -Math.PI / 2;
+  ink.position.y = 0.235;
+  inkwell.add(ink);
   const vane = new THREE.Shape();
   vane.moveTo(0, 0);
   vane.bezierCurveTo(-0.16, 0.3, -0.14, 0.75, 0.05, 1.1);
@@ -102,12 +106,13 @@ function props(flames) {
   const quill = new THREE.Group();
   const feather = outlined(new THREE.Mesh(new THREE.ExtrudeGeometry(vane, { depth: 0.015, bevelEnabled: false }), toon({ color: '#a11be0', side: THREE.DoubleSide })), 0.016);
   feather.castShadow = true;
-  feather.position.y = 0.3;
+  feather.position.y = 0.14;
   const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.02, 1.2), toon({ color: '#fff1c4' }));
-  shaft.position.set(0.01, 0.6, 0.01);
+  shaft.position.set(0.01, 0.48, 0.01);
   quill.add(feather, shaft);
-  quill.position.set(0, 0.12, 0);
-  quill.rotation.set(-0.5, 0.5, -0.5);
+  // It pivots where it passes through the neck, so it dips into the ink and leans on the rim
+  quill.position.set(0.03, 0.3, -0.03);
+  quill.rotation.set(-0.3, -0.35, -0.3);
   inkwell.add(quill);
 
   const round = [[0, 0], [0.18, 0], [0.27, 0.08], [0.3, 0.2], [0.25, 0.33], [0.1, 0.42], [0.09, 0.58], [0.12, 0.6]];
@@ -123,7 +128,7 @@ function props(flames) {
 
   return [
     place(candle(0.95, 0.15, flames), -2.95, 0, -1.25),
-    place(candle(0.55, 0.17, flames), -3.45, 0, -0.75),
+    place(candle(0.55, 0.17, flames), -3.95, 0, -0.62),
     place(candle(0.75, 0.14, flames), 3.3, 0, -1.6),
     place(inkwell, 3.05, 0, 1.15),
     place(closedBook(1.25, 0.24, 1.6, '#8f2438'), -3.7, 0.14, 1.1, 0.25),
@@ -280,7 +285,7 @@ function floatingCandles() {
   const fire = new THREE.InstancedMesh(new THREE.SphereGeometry(0.075, 8, 8), glow('#ffa53a', 9), count);
   const matrix = new THREE.Matrix4();
   for (let i = 0; i < count; i++) {
-    const x = random(-9, 9), y = random(1.1, 5), z = random(-8.4, -4);
+    const x = random(-9, 9), y = random(1.1, 5), z = random(-8.6, -5.6);
     wax.setMatrixAt(i, matrix.makeTranslation(x, y, z));
     fire.setMatrixAt(i, matrix.makeTranslation(x, y + 0.3, z));
   }

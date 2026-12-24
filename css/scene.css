@@ -42,3 +42,18 @@
 .three.loading:not(.bake) .summon { position: fixed; inset: 0; display: grid; place-items: center; }
 .summon svg { width: 72px; height: 72px; fill: none; stroke: #c65bff; stroke-width: 3; stroke-linecap: round; stroke-dasharray: 100; animation: summon 1.4s ease-in-out infinite; }
 @keyframes summon { 0% { stroke-dashoffset: 100; } 60%, 100% { stroke-dashoffset: -100; } }
+
+/* The closed tome's invitation: a left-click icon that pulses above it */
+.three.over-tome body { cursor: pointer; }
+.beacon { position: fixed; z-index: 3; width: 84px; height: 84px; margin: -108px 0 0 -42px; padding: 0; border: 0; background: none; cursor: pointer; opacity: 0; visibility: hidden; transition: opacity .3s, visibility .3s; animation: bob 1.8s ease-in-out infinite; }
+.three:not(.loading) .beacon.on { opacity: 1; visibility: visible; transition: opacity .3s; }
+.beacon span { position: absolute; inset: 0; display: grid; place-items: center; border: 4px solid var(--ink); border-radius: 50% 47% 52% 48% / 48% 52% 47% 51%; background: var(--pale); box-shadow: 0 0 0 4px var(--gold), 0 0 34px 8px rgb(201 80 255 / .75); transition: scale .15s; }
+.beacon span::after { content: ""; position: absolute; top: 100%; margin-top: 7px; border: 11px solid transparent; border-top: 15px solid var(--gold); border-bottom: 0; }
+.beacon.keen span, .beacon:hover span { scale: 1.14; }
+.beacon i { position: absolute; inset: 0; border: 5px solid #d76bff; border-radius: 50%; animation: ring 1.8s ease-out infinite; }
+.beacon i + i { animation-delay: .9s; }
+.beacon svg { width: 34px; height: 45px; overflow: visible; stroke: var(--ink); stroke-width: 4; fill: none; }
+.beacon .left { fill: var(--magic); stroke: none; animation: press 1.8s infinite; }
+.beacon:focus-visible { outline: 4px solid var(--gold); outline-offset: 14px; border-radius: 50%; }
+@keyframes ring { from { scale: 1; opacity: .95; } to { scale: 2.3; opacity: 0; } }
+@keyframes bob { 50% { translate: 0 -9px; } }

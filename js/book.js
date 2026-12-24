@@ -62,10 +62,22 @@ const Book = (() => {
   addEventListener('hashchange', () => show(location.hash.slice(1), true));
   show(location.hash.slice(1), false);
 
+  // Close the tome and step back into the library (3D only)
+  function leave() {
+    if (!stage || stage.closed) return;
+    current.querySelectorAll('.player').forEach(closePlayer);
+    stage.leave();
+  }
+
   // Arrow keys leaf through the tome one spread at a time
   addEventListener('keydown', event => {
     if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+    if (event.key === 'Escape') leave();
     const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
+    if (stage?.closed) { // the tome is lying shut in the library
+      if (step > 0) stage.open();
+      return;
+    }
     const spread = step && neighbour(step);
     if (spread) go(spread.id);
   });
@@ -109,7 +121,7 @@ const Book = (() => {
 
   const titles = { home: 'Home', projects: 'Projects', experience: 'Experience', toolkit: 'Toolkit', contact: 'Contact' };
   return {
-    go, neighbour, title: id => titles[id],
+    go, leave, neighbour, title: id => titles[id],
     get current() { return current.id; },
     get spreads() { return spreads; },
     get stage() { return stage; },

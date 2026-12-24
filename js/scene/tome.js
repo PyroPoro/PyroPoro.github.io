@@ -133,8 +133,11 @@ const coverTexture = () => paint(1024, 1264, (ctx, w, h) => {
 
 // ---- Bookmark tabs: the gesture guide ------------------------------------
 
-function tabTexture(symbol, label, { fill, ink, text }) {
+function tabTexture(symbol, label, { fill, ink, text }, left = false) {
   return paint(400, 236, ctx => {
+    const middle = left ? 154 : 246;
+    ctx.save();
+    if (left) ctx.transform(-1, 0, 0, 1, 400, 0); // the same tab, facing the other way
     ctx.beginPath();
     ctx.moveTo(-20, 12);
     ctx.lineTo(346, 12);
@@ -148,19 +151,20 @@ function tabTexture(symbol, label, { fill, ink, text }) {
     ctx.strokeStyle = INK;
     ctx.lineWidth = 13;
     ctx.stroke();
-    symbol(ctx, ink);
+    ctx.restore();
+    symbol(ctx, ink, middle);
     ctx.fillStyle = text;
     ctx.font = '700 50px "Alegreya Sans"';
     ctx.textAlign = 'center';
-    ctx.fillText(label, 246, 202);
+    ctx.fillText(label, middle, 202);
   });
 }
 
 function glyph(id) {
   const path = new Path2D(document.querySelector(`#g-${id} path`).getAttribute('d'));
-  return (ctx, ink) => {
+  return (ctx, ink, middle) => {
     ctx.save();
-    ctx.translate(246 - 61, 26);
+    ctx.translate(middle - 61, 26);
     ctx.scale(2.55, 2.55);
     ctx.lineWidth = 6;
     ctx.lineCap = ctx.lineJoin = 'round';
@@ -170,9 +174,9 @@ function glyph(id) {
   };
 }
 
-const mouse = pressed => ctx => {
+const mouse = pressed => (ctx, ink, middle) => {
   ctx.save();
-  ctx.translate(246 - 56, 26);
+  ctx.translate(middle - 56, 26);
   ctx.scale(2.4, 2.75);
   const body = new Path2D('M24 4C11 4 6 13 6 25V40C6 52 13 60 24 60S42 52 42 40V25C42 13 37 4 24 4Z');
   ctx.fillStyle = '#fff1c4';
@@ -305,9 +309,16 @@ export function createTome(overlay) {
   ];
   const tabGeometry = new THREE.PlaneGeometry(0.47, 0.277);
   tabGeometry.rotateX(-Math.PI / 2);
+  const tabMesh = map => {
+    const mesh = new THREE.Mesh(tabGeometry, new THREE.MeshLambertMaterial({ map, alphaTest: 0.5, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: 0.22, side: THREE.DoubleSide }));
+    mesh.castShadow = true;
+    return mesh;
+  };
+  // The way back to the library slides out on the left once the book lies open
+  const leave = { mesh: tabMesh(tabTexture(glyph('library'), 'Library', looks.turning, true)), out: 0 };
+  group.add(leave.mesh);
   tabs.forEach((tab, i) => {
-    tab.mesh = new THREE.Mesh(tabGeometry, new THREE.MeshLambertMaterial({ map: tab.textures[0], alphaTest: 0.5, emissive: '#ffffff', emissiveMap: tab.textures[0], emissiveIntensity: 0.22, side: THREE.DoubleSide }));
-    tab.mesh.castShadow = true;
+    tab.mesh = tabMesh(tab.textures[0]);
     tab.z = -1.03 + i * 0.29 + (i > 5 ? 0.04 : 0);
     tab.out = 0;
     group.add(tab.mesh);
@@ -393,6 +404,8 @@ export function createTome(overlay) {
     }
     const tabX = rightCurve.xs[SEGMENTS] + 0.15, tabY = BOARD + HALF * (2 - riffled) * 0.75;
     for (const tab of tabs) tab.mesh.position.set(tabX + tab.out, tabY, tab.z);
+    leave.mesh.visible = leave.out > 0.01;
+    leave.mesh.position.set(leftCurve.xs[SEGMENTS] + 0.2 - leave.out * 0.35, BOARD + HALF * riffled * 0.75, -0.74);
     ribbon.position.x = gutterX + 0.28;
   }
 
@@ -407,7 +420,11 @@ export function createTome(overlay) {
     group, state, leaves, gemMaterial, pose, print, left, right, underLeft, underRight,
 
     animateTabs(seconds, dt) {
-      let moving = false;
+      const ready = state.riffled === 1 ? 1 : 0;
+      let moving = Math.abs(ready - leave.out) > 0.001;
+      leave.out = moving ? leave.out + (ready - leave.out) * Math.min(1, dt * 9) : ready;
+      leave.mesh.visible = leave.out > 0.01;
+      leave.mesh.position.x = leftCurve.xs[SEGMENTS] + 0.2 - leave.out * 0.35;
       for (const tab of tabs) {
         const current = tab.id === state.section, goal = current ? 0.055 : 0;
         if (Math.abs(goal - tab.out) > 0.001) moving = true;

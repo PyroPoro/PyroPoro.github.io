@@ -130,15 +130,28 @@
   }
 
   function cast(points) {
-    const symbol = Gesture.recognise(points);
+    const stage = Book.stage; // only in 3D
+    let symbol = Gesture.recognise(points);
+    if (symbol === 'library' && !stage) symbol = null;
     fading = { points, life: 1, hit: Boolean(symbol) };
     if (!symbol) return say('Fizzled!', points);
-    Book.stage?.pulse();
+    stage?.pulse();
     Gesture.resample(points, 40).points.forEach(p => addSparks(p.x, p.y, 4, 130));
     setDrawMode(false);
 
+    const later = action => setTimeout(action, calm.matches ? 0 : 220);
+    if (symbol === 'library') {
+      if (stage.closed) return say('Already here!', points);
+      say('Library!', points);
+      return later(Book.leave);
+    }
+
     let id = symbol, title = Book.title(symbol);
     const step = { next: 1, previous: -1 }[symbol];
+    if (stage?.closed && (step || id === Book.current)) { // open the tome where it was left
+      say('Open!', points);
+      return later(stage.open);
+    }
     if (step) {
       const spread = Book.neighbour(step);
       if (!spread) return say(step > 0 ? 'Last page!' : 'First page!', points);
@@ -147,7 +160,7 @@
     }
     if (id === Book.current) return say('Already here!', points);
     say(`${title}!`, points);
-    setTimeout(() => Book.go(id), calm.matches ? 0 : 220);
+    later(() => Book.go(id));
   }
 
   // ---- Input -------------------------------------------------------------

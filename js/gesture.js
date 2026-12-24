@@ -1,6 +1,6 @@
 // Turns a drawn stroke into what it does. Works at any size and drawing direction.
 //   circle -> home, triangle -> projects, zigzag -> toolkit, spiral -> contact
-//   A chevron depends on where it points: up -> experience, right -> next page, left -> previous page
+//   A chevron depends on where it points: up -> experience, right -> next page, left -> previous page, down -> library
 const Gesture = (() => {
   const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
   const cross = (o, a, b) => (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
@@ -70,7 +70,7 @@ const Gesture = (() => {
     const x = (corner.x - start.x) / legs[0] + (corner.x - end.x) / legs[1];
     const y = (corner.y - start.y) / legs[0] + (corner.y - end.y) / legs[1];
     if (Math.abs(x) > Math.abs(y)) return x > 0 ? 'next' : 'previous';
-    return y < 0 ? 'experience' : null;
+    return y < 0 ? 'experience' : 'library';
   }
 
   function recognise(raw) {

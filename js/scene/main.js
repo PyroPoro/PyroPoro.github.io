@@ -1,4 +1,4 @@
-// Puts the tome in the library, plays the opening shot, turns pages and keeps the real page lined up on top.
+// Puts the tome in the library, opens and closes it, turns pages and keeps the real page lined up on top.
 import * as THREE from 'three';
 import { createLens } from './lens.js';
 import { createLibrary } from './library.js';
@@ -95,7 +95,7 @@ export async function start() {
   };
   const opening = { target: new THREE.Vector3(1.0, 1.0, -0.4), radius: 8.6, polar: 1.33, azimuth: -0.42 };
   const reading = { target: new THREE.Vector3(0.08, 0.1, 0), radius: 5, polar: 0.12, azimuth: 0 };
-  const outline = [-2.1, 2.44].flatMap(x => [-1.27, 1.27].map(z => new THREE.Vector3(x, 0.15, z)));
+  const outline = [-2.4, 2.44].flatMap(x => [-1.27, 1.27].map(z => new THREE.Vector3(x, 0.15, z)));
   const point = new THREE.Vector3();
 
   // Bring the open book as close as the window allows, centred
@@ -183,17 +183,23 @@ export async function start() {
     const { forward, count, gap, seconds } = turn;
     let finished = true;
     for (let k = 0; k < count; k++) {
-      const leaf = tome.leaves[k], t = between(turn.clock, k * gap, k * gap + seconds);
-      const eased = t < 0.5 ? 2 * t * t : 1 - (2 - 2 * t) ** 2 / 2;
-      leaf.turned = forward ? eased : 1 - eased;
-      leaf.lift = 0.0035 * lerp(count - k, k + 1, eased); // keeps resting leaves from sharing the same space
+      const t = between(turn.clock, k * gap, k * gap + seconds);
+      setLeaf(tome.leaves[k], k, count, t, forward);
       if (t < 1) finished = false;
     }
     if (finished) turn.done();
   }
+  function setLeaf(leaf, k, count, t, forward = true) {
+    const eased = t < 0.5 ? 2 * t * t : 1 - (2 - 2 * t) ** 2 / 2;
+    leaf.turned = forward ? eased : 1 - eased;
+    leaf.lift = 0.0035 * lerp(count - k, k + 1, eased); // keeps resting leaves from sharing the same space
+  }
 
   function turnTo(from, to) {
-    if (intro) finishIntro();
+    if (isClosed() || story.pace) { // the tome opens straight to the page that was asked for
+      shown = to;
+      return play(Math.max(1, story.pace));
+    }
     if (turn) turn.done();
     tome.state.section = Book.spreads[to].dataset.section;
     return new Promise(resolve => {
@@ -210,39 +216,89 @@ export async function start() {
     });
   }
 
-  // ---- Opening shot ---------------------------------------------------------
+  // ---- Between the library and the page --------------------------------------
+  // The opening shot is a story that can be told at any moment: 0 is the closed tome in the library and
+  // INTRO is the open book, ready to read. Leaving the book tells it backwards.
 
-  let intro = null;
-  function beginIntro() {
-    intro = { clock: 0, speed: 1 };
-    tome.print(tome.left, pages['blank-left']);
-    tome.print(tome.right, page(shown, 'right'));
-    const count = 8;
-    beginTurn(0, 1, {
-      count, gap: 0.12, seconds: 0.85,
-      prints: k => [pages['blank-right'], k === count - 1 ? page(shown, 'left') : pages['blank-left']],
-      done: () => { turn.finished = true; },
-    });
-    turn.clock = -1.15; // wait for the cover
-    const hurry = () => { if (intro) intro.speed = 6; };
-    for (const type of ['pointerdown', 'keydown', 'wheel']) addEventListener(type, hurry, { once: true, passive: true });
-  }
-  function advanceIntro(dt) {
-    intro.clock += dt * intro.speed;
-    const t = intro.clock;
+  const story = { clock: 0, pace: 0, started: 0, arrived: [] };
+  const isClosed = () => story.clock < INTRO;
+
+  function tell(t) {
     tome.state.open = smootherstep(between(t, 0.35, 1.5), 0, 1);
-    if (!turn.finished) advanceTurn(dt * intro.speed);
-    tome.state.riffled = smoothstep(between(t, 1.3, 2.85), 0, 1);
+    tome.state.riffled = t >= INTRO ? 1 : smoothstep(between(t, 1.3, 2.85), 0, 1) * 0.9999;
+    tome.leaves.forEach((leaf, k) => {
+      leaf.visible = t > 0.6 && t < INTRO;
+      setLeaf(leaf, k, tome.leaves.length, between(t, 1.15 + k * 0.12, 2 + k * 0.12));
+    });
     tome.pose();
     film(t / INTRO);
-    if (t >= INTRO) finishIntro();
   }
-  function finishIntro() {
-    intro = null;
-    tome.state.open = tome.state.riffled = 1;
-    film(1);
-    settle(shown);
+  // Blank pages riffle past; the last one carries the left-hand page
+  function dress() {
+    tome.state.section = Book.spreads[shown].dataset.section;
+    tome.print(tome.left, pages['blank-left']);
+    tome.print(tome.right, page(shown, 'right'));
+    tome.leaves.forEach((leaf, k) => {
+      tome.print(leaf.front, pages['blank-right']);
+      tome.print(leaf.back, k === tome.leaves.length - 1 ? page(shown, 'left') : pages['blank-left']);
+    });
   }
+  function play(pace) {
+    if (turn) turn.done();
+    dress();
+    story.pace = pace;
+    story.started = performance.now();
+    root.add('busy');
+    root.remove('over-tome');
+    beacon.classList.remove('on');
+    return new Promise(resolve => story.arrived.push(resolve));
+  }
+  const open = () => play(1);
+  const leave = () => play(-1.3);
+
+  function advanceStory(dt) {
+    story.clock = clamp(story.clock + dt * story.pace, 0, INTRO);
+    if (story.clock > 0 && story.clock < INTRO) return tell(story.clock);
+    story.pace = 0;
+    tell(story.clock);
+    if (story.clock) settle(shown);
+    else {
+      beckon();
+      beacon.focus({ preventScroll: true });
+    }
+    story.arrived.splice(0).forEach(resolve => resolve());
+  }
+
+  // An impatient click, key or scroll hurries it along
+  const hurry = () => { if (story.pace && performance.now() - story.started > 450) story.pace = Math.sign(story.pace) * 5; };
+  for (const type of ['pointerdown', 'keydown', 'wheel']) addEventListener(type, hurry, { passive: true });
+
+  // ---- The closed tome asks to be opened ---------------------------------------
+
+  const beacon = document.createElement('button');
+  beacon.className = 'beacon';
+  beacon.type = 'button';
+  beacon.ariaLabel = 'Open the tome';
+  beacon.innerHTML = `<i></i><i></i><span><svg viewBox="0 0 48 64" aria-hidden="true"><path class="body" d="M24 4C11 4 6 13 6 25V40C6 52 13 60 24 60S42 52 42 40V25C42 13 37 4 24 4Z"/><path class="left" d="M22 5C11 5.500 7 14 7 25V27H22Z"/><path class="line" d="M6 28H42M24 4V28"/></svg></span>`;
+  document.body.append(beacon);
+  function beckon() {
+    point.set(1.25, 0.72, 0).project(camera);
+    beacon.style.left = `${(point.x + 1) / 2 * innerWidth}px`;
+    beacon.style.top = `${(1 - point.y) / 2 * innerHeight}px`;
+    beacon.classList.add('on');
+  }
+  const ray = new THREE.Raycaster(), cursor = new THREE.Vector2(), closedTome = new THREE.Box3(new THREE.Vector3(0.12, 0, -1.36), new THREE.Vector3(2.4, 0.5, 1.36));
+  const overTome = event => {
+    if (story.clock || story.pace) return false;
+    ray.setFromCamera(cursor.set(event.clientX / innerWidth * 2 - 1, 1 - event.clientY / innerHeight * 2), camera);
+    return ray.ray.intersectsBox(closedTome);
+  };
+  addEventListener('pointermove', event => {
+    const over = overTome(event);
+    root.toggle('over-tome', over);
+    beacon.classList.toggle('keen', over);
+  });
+  addEventListener('click', event => { if (beacon.contains(event.target) ? !story.clock && !story.pace : overTome(event)) open(); });
 
   // ---- Every frame ------------------------------------------------------------
 
@@ -251,16 +307,16 @@ export async function start() {
 
   function frame(now) {
     requestAnimationFrame(frame);
-    const moving = intro || turn;
-    if (!moving && still > 3 && pulse < 0.01 && now - drawn < 30) return; // half rate while nothing but candles moves
+    const moving = story.pace || turn;
+    if (!moving && still > 60 && pulse < 0.01 && now - drawn < 30) return; // half rate while nothing but candles moves
     const dt = clamp((now - last) / 1000, 0, 0.05), seconds = now / 1000;
     last = drawn = now;
 
-    if (intro) {
-      advanceIntro(dt);
+    if (still < 60 && isClosed()) { // a simpler blur for slower graphics cards
       pace += (dt - pace) * 0.1;
-      if (pace > 0.024) lens.uniforms.taps.value = 26; // a simpler blur for slower graphics cards
+      if (pace > 0.024) lens.uniforms.taps.value = 26;
     }
+    if (story.pace) advanceStory(dt);
     else if (turn) {
       advanceTurn(dt);
       if (turn) tome.pose();
@@ -279,11 +335,11 @@ export async function start() {
     key.intensity = 80 * (0.985 + 0.015 * flicker);
 
     pulse *= Math.exp(-dt * 2.6);
-    const burst = intro ? Math.sin(Math.PI * between(intro.clock, 0.6, 2.7)) : 0;
+    const burst = story.pace ? Math.sin(Math.PI * between(story.clock, 0.6, 2.7)) : 0;
     magic.intensity = 0.25 + burst * 15 + pulse * 12;
     tome.gemMaterial.emissiveIntensity = 1.2 + 0.5 * Math.sin(seconds * 2);
     sparkles.update(dt, seconds, Math.max(burst, pulse));
-    if (page(shown, 'right').circle) circle.draw(seconds);
+    if (story.clock && page(shown, 'right').circle) circle.draw(seconds);
 
     lens.render(scene, camera);
   }
@@ -295,35 +351,29 @@ export async function start() {
     renderer.setSize(innerWidth, innerHeight, false);
     lens.resize();
     frameBook();
-    if (!intro) {
-      film(1);
-      alignPages();
-    }
+    film(story.clock / INTRO);
+    if (story.clock === INTRO) alignPages();
+    if (!story.clock) beckon();
     refresh();
   });
 
-  tome.state.section = Book.spreads[shown].dataset.section;
   tome.print(tome.underLeft, pages['blank-left']);
   tome.print(tome.underRight, pages['blank-right']);
-  const direct = shown !== 0; // links straight to a page skip the opening
-  if (direct) finishIntro(); else beginIntro();
-  if (!direct) {
-    // Rehearse one frame from the middle, with everything on stage, so the real thing does not stutter
-    tome.state.open = tome.state.riffled = 0.5;
-    tome.pose();
-    film(0.5);
-    await renderer.compileAsync(scene, camera);
-    lens.render(scene, camera);
-    tome.state.open = tome.state.riffled = 0;
-    tome.pose();
-    film(0);
-  }
+  dress();
+  // Rehearse one frame from the middle, with everything on stage, so the real thing does not stutter
+  tell(INTRO / 2);
+  await renderer.compileAsync(scene, camera);
+  lens.render(scene, camera);
+  if (shown) story.clock = INTRO; // links straight to a page skip the library
+  else root.add('busy');
+  tell(story.clock);
+  if (shown) settle(shown);
   lens.render(scene, camera);
 
-  Book.stage = { turn: turnTo, pulse() { pulse = 1; refresh(); } };
+  Book.stage = { turn: turnTo, open, leave, get closed() { return isClosed(); }, pulse() { pulse = 1; refresh(); } };
   const wanted = names.indexOf(Book.current);
   root.remove('loading');
-  if (!direct) root.add('busy');
+  if (!story.clock) beckon();
   last = performance.now();
   requestAnimationFrame(frame);
   if (wanted !== shown) turnTo(shown, wanted); // turned while loading
@@ -333,14 +383,14 @@ export async function start() {
   for (const [name, job] of rest) {
     try {
       const bitmap = await job;
-      while (intro) await new Promise(resolve => setTimeout(resolve, 60));
+      while (story.pace) await new Promise(resolve => setTimeout(resolve, 60));
       bindPage(name, bitmap);
       await new Promise(resolve => setTimeout(resolve, 20));
     } catch (error) {
       console.error(error);
     }
   }
-  if (!turn && !intro) settle(shown);
+  if (!turn && !story.pace && !isClosed()) settle(shown);
 }
 
 // The CSS matrix that takes four points on a flat page to four points on screen
